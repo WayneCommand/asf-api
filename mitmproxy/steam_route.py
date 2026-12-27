@@ -16,13 +16,22 @@ ALLOWED_STEAM_HOSTS = {
     "store.steampowered.com",
 }
 
+ALLOWED_STEAM_HOST_SUFFIXES = ("steamserver.net",)
+
 logger = logging.getLogger(__name__)
+
+
+def is_allowed_host(host: str) -> bool:
+    return host in ALLOWED_STEAM_HOSTS or any(
+        host.endswith(f".{suffix}") and host != suffix
+        for suffix in ALLOWED_STEAM_HOST_SUFFIXES
+    )
 
 
 class SteamApiRouter:
     def request(self, flow: http.HTTPFlow) -> None:
         original_host = flow.request.pretty_host.lower().rstrip(".")
-        if original_host not in ALLOWED_STEAM_HOSTS:
+        if not is_allowed_host(original_host):
             return
 
         if original_host == UPSTREAM_HOST:

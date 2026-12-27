@@ -1,9 +1,7 @@
 # Run mitmproxy with:
-#   sudo mitmdump --set confdir=/home/ubuntu/ASF/mitmproxy
+#   /home/ubuntu/ASF/mitmproxy/start.sh
 #
-# Copy this directory to /home/ubuntu/ASF/mitmproxy before starting it.
-mode:
-  - "local:ArchiSteamFarm"
+# start.sh resolves the running ASF PID and supplies `--mode local:<pid>`.
 scripts:
   - "/home/ubuntu/ASF/mitmproxy/steam_route.py"
 connection_strategy: "lazy"

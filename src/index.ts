@@ -10,12 +10,12 @@ export const DEFAULT_ALLOWED_STEAM_HOSTS = [
 	"login.steampowered.com",
 	"steamcommunity.com",
 	"store.steampowered.com",
+	"*.steamserver.net",
 ];
 
 const REMOVED_REQUEST_HEADERS = [
 	"accept-encoding",
 	"cdn-loop",
-	"connection",
 	"content-length",
 	"host",
 	"keep-alive",
@@ -25,7 +25,6 @@ const REMOVED_REQUEST_HEADERS = [
 	"te",
 	"trailer",
 	"transfer-encoding",
-	"upgrade",
 ];
 
 const app = new Hono<AppContext>();
@@ -33,6 +32,26 @@ const app = new Hono<AppContext>();
 function allowedHosts(env: Env): Set<string> {
 	const hosts = env.ALLOWED_STEAM_HOSTS ?? DEFAULT_ALLOWED_STEAM_HOSTS;
 	return new Set(hosts.map((host) => host.trim().toLowerCase()));
+}
+
+function isAllowedHost(host: string, env: Env): boolean {
+	const hosts = allowedHosts(env);
+	if (hosts.has(host)) {
+		return true;
+	}
+
+	for (const pattern of hosts) {
+		if (!pattern.startsWith("*.")) {
+			continue;
+		}
+
+		const suffix = pattern.slice(1);
+		if (host.length > suffix.length && host.endsWith(suffix)) {
+			return true;
+		}
+	}
+
+	return false;
 }
 
 function getTargetUrl(
@@ -43,7 +62,7 @@ function getTargetUrl(
 	const incomingUrl = new URL(request.url);
 	const originHost = originHostHeader.trim().toLowerCase();
 
-	if (!allowedHosts(env).has(originHost)) {
+	if (!isAllowedHost(originHost, env)) {
 		return null;
 	}
 
@@ -55,11 +74,18 @@ function getTargetUrl(
 
 function getUpstreamHeaders(request: Request): Headers {
 	const headers = new Headers(request.headers);
+	const isWebSocketUpgrade =
+		request.headers.get("upgrade")?.toLowerCase() === "websocket";
 
 	for (const header of REMOVED_REQUEST_HEADERS) {
 		headers.delete(header);
 	}
 	headers.delete(ORIGIN_HOST_HEADER);
+
+	if (!isWebSocketUpgrade) {
+		headers.delete("connection");
+		headers.delete("upgrade");
+	}
 
 	for (const header of [...headers.keys()]) {
 		if (header.startsWith("cf-")) {

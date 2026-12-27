@@ -68,10 +68,12 @@ describe("Steam API proxy", () => {
 					method: "POST",
 					headers: {
 						Authorization: "Bearer test-token",
+						Connection: "keep-alive",
 						"Content-Type": "application/json",
 						Cookie: "steamLoginSecure=test",
 						"X-ASF-Origin-Host": "api.steampowered.com",
 						"Content-Length": "17",
+						Upgrade: "h2c",
 					},
 					body: '{"trade_offers":1}',
 				}
@@ -93,6 +95,8 @@ describe("Steam API proxy", () => {
 		assert.equal(headers.get("content-type"), "application/json");
 		assert.equal(headers.get("x-asf-origin-host"), null);
 		assert.equal(headers.get("host"), null);
+		assert.equal(headers.get("connection"), null);
+		assert.equal(headers.get("upgrade"), null);
 		assert.equal(headers.get("accept-encoding"), null);
 	});
 
@@ -110,6 +114,36 @@ describe("Steam API proxy", () => {
 
 		assert.equal(response.status, 400);
 		assert.equal(calls.length, 0);
+	});
+
+	it("allows Steam CM WebSocket hosts and preserves upgrade headers", async () => {
+		const calls = mockFetch(() => new Response("upgraded"));
+
+		const response = await app.fetch(
+			new Request("https://steamos.waynecommand.com/cmsocket/", {
+				headers: {
+					Connection: "Upgrade",
+					"Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+					"Sec-WebSocket-Version": "13",
+					Upgrade: "websocket",
+					"X-ASF-Origin-Host": "cmp1-hkg1.steamserver.net",
+				},
+			}),
+			{}
+		);
+
+		assert.equal(response.status, 200);
+		assert.equal(
+			calls[0].input.toString(),
+			"https://cmp1-hkg1.steamserver.net/cmsocket/"
+		);
+
+		const headers = new Headers(calls[0].init?.headers);
+		assert.equal(headers.get("connection"), "Upgrade");
+		assert.equal(headers.get("upgrade"), "websocket");
+		assert.equal(headers.get("sec-websocket-version"), "13");
+		assert.equal(headers.get("sec-websocket-key"), "dGhlIHNhbXBsZSBub25jZQ==");
+		assert.equal(headers.get("x-asf-origin-host"), null);
 	});
 
 	it("supports overriding the allowlist through the Worker environment", async () => {

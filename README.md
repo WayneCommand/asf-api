@@ -31,6 +31,7 @@ The Worker allowlist is configured by `ALLOWED_STEAM_HOSTS` in
 - `login.steampowered.com`
 - `steamcommunity.com`
 - `store.steampowered.com`
+- `*.steamserver.net` (Steam CM WebSockets)
 
 Requests must include `X-ASF-Origin-Host`; otherwise the Worker responds with
 `404`. The header value must also be in the allowlist. Direct smoke tests:
@@ -58,19 +59,31 @@ Push to `main` to trigger the existing Cloudflare deployment.
 
 ## ASF Server
 
-The Worker configuration is self-contained. On the ASF server, mitmproxy is
-started with this configuration directory:
+Start ArchiSteamFarm first:
 
 ```bash
-sudo mitmdump --set confdir=/home/ubuntu/ASF/mitmproxy
+cd /home/ubuntu/ASF
+./ArchiSteamFarm
+```
+
+Then, in another terminal, start mitmproxy:
+
+```bash
+/home/ubuntu/ASF/mitmproxy/start.sh
 ```
 
 The configuration is in `mitmproxy/`. Important settings:
 
-- `mode: ["local:ArchiSteamFarm"]` limits capture to ASF.
+- `start.sh` resolves the running ASF PID and passes `--mode local:<pid>`,
+  limiting capture to that process and all of its threads.
 - `connection_strategy: "lazy"` waits for the routing addon before connecting.
 - `upstream_cert: false` avoids contacting blocked Steam hosts before rewrite.
 - `steam_route.py` rewrites only the allowlisted Steam hosts.
+- The Worker preserves WebSocket upgrade headers for Steam CM connections.
+
+PID-based matching is required on Linux because Local Capture matches process
+names against the socket-creating thread. ASF performs network I/O on `.NET TP
+Worker` threads, so `local:ArchiSteamFarm` does not match.
 
 The first start creates
 `/home/ubuntu/ASF/mitmproxy/mitmproxy-ca-cert.pem`. Add it to the Ubuntu trust
@@ -82,12 +95,8 @@ sudo cp /home/ubuntu/ASF/mitmproxy/mitmproxy-ca-cert.pem \
 sudo update-ca-certificates
 ```
 
-Then start ASF normally:
-
-```bash
-cd /home/ubuntu/ASF
-./ArchiSteamFarm
-```
+If ASF is restarted, stop mitmproxy, restart ASF, and run `start.sh` again so
+the captured PID is updated.
 
 Linux Local Capture uses eBPF and requires root privileges, Ubuntu 22.04+ /
 kernel 6.8+, and an official mitmproxy 12 binary that includes Local Capture.
@@ -97,5 +106,5 @@ local`.
 The server currently uses the official `12.3.2` Linux x86_64 binary downloaded
 from <https://downloads.mitmproxy.org/>. On kernel 6.8, Aya logs a non-fatal
 `BPF_BTF_LOAD` warning during startup. Local Capture and process filtering
-still work: matching `ArchiSteamFarm` traffic is captured, while traffic from
+still work: traffic from the target ASF PID is captured, while traffic from
 other processes is ignored.
