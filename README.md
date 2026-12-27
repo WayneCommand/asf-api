@@ -92,7 +92,8 @@ kernel 6.8+, and an official mitmproxy 12 binary that includes Local Capture.
 The apt package from Ubuntu 24.04 is too old and does not support `--mode
 local`.
 
-The server currently uses the official `12.3.1` Linux x86_64 binary. Keep that
-version on kernel 6.8 for now: `12.3.2` upgraded `mitmproxy-rs` to `0.12.16`
-and fails to load its eBPF BTF object on this kernel (`BPF_BTF_LOAD` returns
-`EINVAL`).
+The server currently uses the official `12.3.2` Linux x86_64 binary downloaded
+from <https://downloads.mitmproxy.org/>. On kernel 6.8, Aya logs a non-fatal
+`BPF_BTF_LOAD` warning during startup. Local Capture and process filtering
+still work: matching `ArchiSteamFarm` traffic is captured, while traffic from
+other processes is ignored.

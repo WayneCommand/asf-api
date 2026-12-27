@@ -20,6 +20,9 @@ Then start ArchiSteamFarm normally. The Worker URL is hard-coded in
 `steam_route.py`; update `UPSTREAM_HOST` there if the public hostname changes.
 
 Ubuntu 24.04's apt package (`8.1.1`) is too old for Local Capture. This server
-uses the official Linux x86_64 release `12.3.1`. Do not upgrade it to `12.3.2`
-while running kernel 6.8: its `mitmproxy-rs 0.12.16` hits a BTF loading
-regression (`BPF_BTF_LOAD` returns `EINVAL`).
+uses the current official Linux x86_64 release from
+<https://downloads.mitmproxy.org/>.
+
+On kernel 6.8, Aya may log a non-fatal `BPF_BTF_LOAD` warning while starting
+Local Capture. Process filtering still works: requests from a process matching
+`ArchiSteamFarm` are captured, and requests from other processes are ignored.
