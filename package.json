@@ -1,39 +1,29 @@
 {
 	"name": "asf-api",
-	"description": "Transparent proxy with payment-gated routes using x402 protocol and stateless JWT authentication",
+	"description": "Stateless Cloudflare Worker proxy for ArchiSteamFarm Steam Web API requests",
 	"cloudflare": {
-		"label": "x402 Payment-Gated Proxy",
+		"label": "ASF Steam API Proxy",
 		"products": [
 			"Workers"
 		],
 		"categories": [
 			"starter"
 		],
-		"publish": true,
-		"preview_image_url": "https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/26abc75c-56c4-4c74-ba7e-e16c10f96a00/preview",
-		"preview_icon_url": "https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/9b1345c4-7bfe-4be2-89fd-80cd59985e00/public",
-		"healthCheckPath": "/__x402/health",
-		"bindings": {
-			"JWT_SECRET": {
-				"description": "Secret key for signing JWT authentication tokens. Generate with `node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"`"
-			}
-		}
+		"healthCheckPath": "/__health"
 	},
 	"dependencies": {
-		"@coinbase/x402": "2.0.0",
-		"hono": "4.11.1",
-		"x402-hono": "1.0.0"
+		"hono": "4.11.1"
 	},
 	"devDependencies": {
+		"@types/node": "26.6.12",
 		"@typescript-eslint/eslint-plugin": "8.50.0",
 		"@typescript-eslint/parser": "8.50.0",
 		"eslint": "9.39.2",
 		"eslint-config-prettier": "10.1.8",
 		"prettier": "3.7.4",
 		"tsx": "4.21.0",
-		"viem": "2.43.1",
-		"wrangler": "4.136.1",
-		"x402": "1.0.1"
+		"typescript": "5.9.3",
+		"wrangler": "4.136.1"
 	},
 	"private": true,
 	"scripts": {
@@ -45,7 +35,6 @@
 		"lint": "npm run typecheck && npm run format:check && eslint .",
 		"lint:fix": "prettier --write . && eslint . --fix",
 		"test": "tsx --test test/index.test.ts",
-		"test:client": "tsx test-client.ts",
 		"typecheck": "tsc --noEmit"
 	},
 	"type": "module"

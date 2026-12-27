@@ -1,0 +1,13 @@
+# Run mitmproxy with:
+#   sudo mitmdump --set confdir=/home/ubuntu/ASF/mitmproxy
+#
+# Copy this directory to /home/ubuntu/ASF/mitmproxy before starting it.
+mode:
+  - "local:ArchiSteamFarm"
+scripts:
+  - "/home/ubuntu/ASF/mitmproxy/steam_route.py"
+connection_strategy: "lazy"
+upstream_cert: false
+http2: true
+showhost: true
+flow_detail: 1
