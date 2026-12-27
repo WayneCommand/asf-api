@@ -85,6 +85,12 @@ PID-based matching is required on Linux because Local Capture matches process
 names against the socket-creating thread. ASF performs network I/O on `.NET TP
 Worker` threads, so `local:ArchiSteamFarm` does not match.
 
+The server's `/home/ubuntu/ASF/config/ASF.json` uses `SteamProtocols: 4`
+(WebSocket). The cached Steam CM list only offers WebSocket endpoints; the old
+TCP-only value `1` caused ASF to disconnect before creating any socket. The
+addon and Worker route `*.steamserver.net` WebSocket connections through the
+same proxy domain while preserving the upgrade headers.
+
 The first start creates
 `/home/ubuntu/ASF/mitmproxy/mitmproxy-ca-cert.pem`. Add it to the Ubuntu trust
 store so the ASF process trusts mitmproxy's generated certificates:
