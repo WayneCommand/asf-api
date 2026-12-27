@@ -1,7 +1,7 @@
 # ASF Steam API Proxy
 
 A small, stateless Cloudflare Worker used by ArchiSteamFarm (ASF) to reach
-Steam Web APIs through `https://steamos.waynecommand.com`.
+Steam Web APIs through `https://steamos.example.com`.
 
 On the ASF server, mitmproxy runs in Local Capture mode and captures outbound
 traffic only from the `ArchiSteamFarm` process. Its routing addon moves
@@ -12,7 +12,7 @@ allowlisted Steam hosts onto the Worker and passes the original host in
 ArchiSteamFarm
   -> mitmproxy Local Capture (local:ArchiSteamFarm)
      -> routing addon allowlist
-        -> https://steamos.waynecommand.com (Cloudflare Worker)
+        -> https://steamos.example.com (Cloudflare Worker)
            -> original Steam API host
 ```
 
@@ -32,15 +32,17 @@ The Worker allowlist is configured by `ALLOWED_STEAM_HOSTS` in
 - `steamcommunity.com`
 - `store.steampowered.com`
 
-If `X-ASF-Origin-Host` is omitted, the Worker defaults to
-`api.steampowered.com`. A direct smoke test is therefore:
+Requests must include `X-ASF-Origin-Host`; otherwise the Worker responds with
+`404`. The header value must also be in the allowlist. Direct smoke tests:
 
 ```bash
-curl https://steamos.waynecommand.com/__health
+curl https://steamos.example.com/__health
 
 curl \
   -H 'X-ASF-Origin-Host: api.steampowered.com' \
-  'https://steamos.waynecommand.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=47'
+  'https://steamos.example.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=47'
+
+curl -i https://steamos.example.com/ISteamDirectory/GetCMListForConnect/v1/
 ```
 
 ## Worker Development

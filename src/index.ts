@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { AppContext, Env } from "./env";
 
-const DEFAULT_STEAM_HOST = "api.steampowered.com";
 const ORIGIN_HOST_HEADER = "X-ASF-Origin-Host";
 
 export const DEFAULT_ALLOWED_STEAM_HOSTS = [
@@ -36,13 +35,13 @@ function allowedHosts(env: Env): Set<string> {
 	return new Set(hosts.map((host) => host.trim().toLowerCase()));
 }
 
-function getTargetUrl(request: Request, env: Env): URL | null {
+function getTargetUrl(
+	request: Request,
+	originHostHeader: string,
+	env: Env
+): URL | null {
 	const incomingUrl = new URL(request.url);
-	const originHost = (
-		request.headers.get(ORIGIN_HOST_HEADER) ?? DEFAULT_STEAM_HOST
-	)
-		.trim()
-		.toLowerCase();
+	const originHost = originHostHeader.trim().toLowerCase();
 
 	if (!allowedHosts(env).has(originHost)) {
 		return null;
@@ -80,7 +79,12 @@ app.get("/__health", (c) => {
 });
 
 app.all("*", async (c) => {
-	const targetUrl = getTargetUrl(c.req.raw, c.env);
+	const originHostHeader = c.req.raw.headers.get(ORIGIN_HOST_HEADER);
+	if (originHostHeader === null) {
+		return c.json({ error: "Not Found" }, 404);
+	}
+
+	const targetUrl = getTargetUrl(c.req.raw, originHostHeader, c.env);
 	if (!targetUrl) {
 		return c.json(
 			{

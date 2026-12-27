@@ -7,7 +7,7 @@ The configuration:
 1. Uses mitmproxy Local Capture mode restricted to the `ArchiSteamFarm` process.
 2. Defers the upstream connection until request headers are available.
 3. Rewrites only the Steam hosts listed in `steam_route.py` to
-   `steamos.waynecommand.com`.
+   `steamos.example.com`.
 4. Sends the original Steam host to the Worker as `X-ASF-Origin-Host`.
 
 Start mitmproxy as root because Linux Local Capture mode loads an eBPF program:

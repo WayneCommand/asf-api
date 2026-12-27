@@ -26,8 +26,8 @@ function mockFetch(
 }
 
 describe("Steam API proxy", () => {
-	it("defaults to api.steampowered.com and preserves the request path", async () => {
-		const calls = mockFetch(() => new Response("ok"));
+	it("returns 404 when X-ASF-Origin-Host is missing", async () => {
+		const calls = mockFetch(() => new Response("unexpected"));
 
 		const response = await app.fetch(
 			new Request(
@@ -36,12 +36,8 @@ describe("Steam API proxy", () => {
 			{} satisfies Env
 		);
 
-		assert.equal(response.status, 200);
-		assert.equal(calls.length, 1);
-		assert.equal(
-			calls[0].input.toString(),
-			"https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1?cellid=47"
-		);
+		assert.equal(response.status, 404);
+		assert.equal(calls.length, 0);
 	});
 
 	it("routes an allowed original host supplied by the mitmproxy addon", async () => {
@@ -159,7 +155,11 @@ describe("Steam API proxy", () => {
 		});
 
 		const response = await app.fetch(
-			new Request("https://steamos.waynecommand.com/test"),
+			new Request("https://steamos.waynecommand.com/test", {
+				headers: {
+					"X-ASF-Origin-Host": "api.steampowered.com",
+				},
+			}),
 			{}
 		);
 
